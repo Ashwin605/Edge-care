@@ -22,6 +22,7 @@ import CapacityTrajectoryTimeline from '../../../components/intelligence/Capacit
 import TrustAndDataConfidence from '../../../components/intelligence/TrustAndDataConfidence';
 import IntelligentHospitalComparison from '../../../components/intelligence/IntelligentHospitalComparison';
 import { HospitalProfile } from '../../../types/hospital';
+import { Recommendation } from '../../../types/recommendation';
 import { useRouter, useSearchParams } from 'next/navigation';
 import StartJourneyDialog from '../../../components/journey/StartJourneyDialog';
 import { MOCK_SPECIALISTS } from '../../../data/mockSpecialists'; // Still need this since it's not in network state yet
@@ -179,6 +180,8 @@ export default function ResultsPage() {
         overrides
       );
       setIntelligence(result);
+      const orderedIds = [result.recommendedHospital, ...result.alternatives].filter(Boolean).map((item) => item!.hospitalId);
+      localStorage.setItem('careRouteAssistantResultIds', JSON.stringify(orderedIds));
 
       // Capture baselines on very first successful run (when no disabled hospitals are set)
       if (!baselinePrimaryId && result.recommendedHospital && (!overrides.disabledHospitals || overrides.disabledHospitals.length === 0)) {
@@ -189,6 +192,28 @@ export default function ResultsPage() {
       }
     }
   }, [requirements, overrides]);
+
+  useEffect(() => {
+    if (localStorage.getItem('careRouteAssistantCompare') === 'true') {
+      localStorage.removeItem('careRouteAssistantCompare');
+      window.setTimeout(() => {
+        setShowFullAnalysis(true);
+        setShowComparison(true);
+      }, 0);
+    }
+    const handleAssistantAction = (event: Event) => {
+      const detail = (event as CustomEvent<{ type?: string }>).detail;
+      if (detail?.type === 'compareHospitals') {
+        setShowFullAnalysis(true);
+        setShowComparison(true);
+      } else if (detail?.type === 'explainRecommendation') {
+        setShowFullAnalysis(true);
+        setShowExplanation(true);
+      }
+    };
+    window.addEventListener('care-route-assistant', handleAssistantAction);
+    return () => window.removeEventListener('care-route-assistant', handleAssistantAction);
+  }, []);
 
   if (handshakeError) {
     return (

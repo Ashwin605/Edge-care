@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { ChevronLeft, CheckCircle2, XCircle, AlertTriangle, Building2, User, Clock, Activity, Settings2, Navigation } from 'lucide-react';
 import { MOCK_SPECIALISTS } from '../../../../data/mockSpecialists';
 import { calculateDistance, calculateETA } from '../../../../lib/intelligence/etaService';
@@ -10,16 +10,17 @@ import ReferralTimeline from '../../../../components/referrals/ReferralTimeline'
 import { useAuth } from '../../../../contexts/AuthContext';
 import { useNetworkState } from '../../../../contexts/NetworkStateContext';
 
-export default function ReferralReview({ params }: { params: { id: string } }) {
+export default function ReferralReview() {
   const router = useRouter();
+  const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const { referrals, activities, hospitals, capacity, acceptReferral, declineReferral } = useNetworkState();
   const [showAcceptModal, setShowAcceptModal] = useState(false);
   const [showDeclineModal, setShowDeclineModal] = useState(false);
   const [declineReason, setDeclineReason] = useState('');
   
-  const localReferral = referrals.find(r => r.id === params.id);
-  const localActivities = activities.filter(a => a.referralId === params.id);
+  const localReferral = referrals.find(r => r.id === id);
+  const localActivities = activities.filter(a => a.referralId === id);
 
   if (!localReferral) {
     return <div className="p-12 text-center text-[var(--cr-muted)]">Referral not found.</div>;
@@ -27,6 +28,14 @@ export default function ReferralReview({ params }: { params: { id: string } }) {
 
   const hospital = hospitals.find(h => h.id === localReferral.destinationHospitalId)!;
   const currentCapacity = capacity[hospital.id] || [];
+  const findCapacity = (resourceName: string) => {
+    const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const target = normalize(resourceName);
+    return currentCapacity.find(item => {
+      const name = normalize(item.name);
+      return name.includes(target) || target.includes(name);
+    });
+  };
   // For specialists we are still missing a global specialist state, but we can just use MOCK_SPECIALISTS for now or omit it.
   // Wait, I should import MOCK_SPECIALISTS if it's used. Let me re-import it.
   const currentSpecialists = MOCK_SPECIALISTS[hospital.id] || [];
@@ -80,7 +89,7 @@ export default function ReferralReview({ params }: { params: { id: string } }) {
                 <p className="text-xs font-bold uppercase tracking-widest text-[var(--cr-muted)] mb-2">Required Capabilities Verification</p>
                 <ul className="space-y-1">
                   {localReferral.careRequirement.resources.map(r => {
-                    const cap = currentCapacity.find(c => c.type === r);
+                    const cap = findCapacity(r);
                     const isAvail = cap && cap.available > 0;
                     return (
                       <li key={r} className="text-sm flex items-center gap-2">
@@ -91,7 +100,7 @@ export default function ReferralReview({ params }: { params: { id: string } }) {
                     );
                   })}
                   {localReferral.careRequirement.specialists.map(s => {
-                    const isAvail = currentSpecialists.includes(s);
+                    const isAvail = currentSpecialists.some(item => item.specialty.toLowerCase() === s.toLowerCase() && item.status !== 'UNAVAILABLE');
                     return (
                       <li key={s} className="text-sm flex items-center gap-2">
                         {isAvail ? <CheckCircle2 size={16} className="text-[var(--cr-success)]" /> : <AlertTriangle size={16} className="text-[var(--cr-warning)]" />}
@@ -257,7 +266,7 @@ export default function ReferralReview({ params }: { params: { id: string } }) {
           
           {/* Dynamic Operational Warning (Phase 7 Feature 8) */}
           {localReferral.status === 'ACCEPTED' && localReferral.careRequirement.resources.some(r => {
-            const cap = currentCapacity.find(c => c.type === r);
+            const cap = findCapacity(r);
             return !cap || cap.available === 0;
           }) && (
             <div className="bg-[var(--cr-warning)]/10 border border-[var(--cr-warning)]/20 rounded-2xl p-6 shadow-sm">
@@ -317,8 +326,8 @@ export default function ReferralReview({ params }: { params: { id: string } }) {
               
               <div>
                 <p className="text-xs font-bold text-[var(--cr-muted)] uppercase tracking-widest mb-2">Hospital Status</p>
-                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-widest border ${hospital.operationalStatus === 'ACCEPTING_ALL' ? 'bg-[var(--cr-success)]/10 text-[var(--cr-success)] border-[var(--cr-success)]/20' : 'bg-[var(--cr-warning)]/10 text-[var(--cr-warning)] border-[var(--cr-warning)]/20'}`}>
-                  {(hospital.operationalStatus || 'UNKNOWN').replace(/_/g, ' ')}
+                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-widest border ${hospital.networkStatus === 'OPERATIONAL' ? 'bg-[var(--cr-success)]/10 text-[var(--cr-success)] border-[var(--cr-success)]/20' : 'bg-[var(--cr-warning)]/10 text-[var(--cr-warning)] border-[var(--cr-warning)]/20'}`}>
+                  {hospital.networkStatus.replace(/_/g, ' ')}
                 </span>
               </div>
 
@@ -326,7 +335,7 @@ export default function ReferralReview({ params }: { params: { id: string } }) {
                 <p className="text-xs font-bold text-[var(--cr-muted)] uppercase tracking-widest mb-3">Capacity Validation</p>
                 <ul className="space-y-3">
                   {localReferral.careRequirement.resources.map(r => {
-                    const cap = currentCapacity.find(c => c.type === r);
+                    const cap = findCapacity(r);
                     const isAvail = cap && cap.available > 0;
                     return (
                       <li key={r} className="flex justify-between items-center text-sm border-b border-[var(--cr-border)] pb-2 last:border-0 last:pb-0">
@@ -340,7 +349,7 @@ export default function ReferralReview({ params }: { params: { id: string } }) {
                     );
                   })}
                   {localReferral.careRequirement.specialists.map(s => {
-                    const isAvail = currentSpecialists.includes(s);
+                    const isAvail = currentSpecialists.some(item => item.specialty.toLowerCase() === s.toLowerCase() && item.status !== 'UNAVAILABLE');
                     return (
                       <li key={s} className="flex justify-between items-center text-sm border-b border-[var(--cr-border)] pb-2 last:border-0 last:pb-0">
                         <span className="font-medium text-[var(--cr-deep-text)]">{s.replace(/_/g, ' ')}</span>

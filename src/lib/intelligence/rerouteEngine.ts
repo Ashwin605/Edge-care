@@ -7,7 +7,7 @@ import { CareRequirement } from '../../types/care';
 
 export function evaluateReroute(journey: CareJourney, trigger: RerouteTrigger): RerouteEvaluation {
   // 1. Read original requirements
-  let originalReqs: CareRequirement = { resources: [], specialists: [], radiusKm: 50 };
+  let originalReqs: CareRequirement = { careType: 'UNKNOWN', urgency: 'UNKNOWN', resources: [], specialists: [], location: journey.origin, radiusKm: 50, accessibilityNeeds: [] };
   const reqsStr = localStorage.getItem('careRequirements');
   if (reqsStr) {
     try { originalReqs = JSON.parse(reqsStr); } catch (e) {}
@@ -47,7 +47,7 @@ export function evaluateReroute(journey: CareJourney, trigger: RerouteTrigger): 
   let explanation = '';
 
   const currentHospitalName = MOCK_HOSPITALS.find(h => h.id === journey.destinationHospitalId)?.name || 'Your current destination';
-  const currentScore = intel.candidateStates[journey.destinationHospitalId]?.matchScore || 0;
+  const currentScore = intel.recommendations.find(rec => rec.hospitalId === journey.destinationHospitalId)?.matchScore || 0;
 
   if (journey.monitoringStatus === 'STALE' || journey.monitoringStatus === 'ERROR') {
     decision = 'REROUTE_UNCERTAIN';

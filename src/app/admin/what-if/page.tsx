@@ -5,28 +5,33 @@ import { MOCK_HOSPITALS } from '@/data/mockHospitals';
 import { MOCK_CAPACITY } from '@/data/mockHospitalCapacity';
 import { MOCK_SPECIALISTS } from '@/data/mockSpecialists';
 import { CareRequirement } from '@/types/care';
+import type { RecommendationResult } from '@/types/recommendation';
 import { SimulationChange, SimulationResult, SimulationScenario } from '@/types/simulation';
 import { runSimulation } from '@/lib/simulation/simulationEngine';
 import { Activity, Plus, Play, ArrowRight, ShieldAlert, CheckCircle2, ChevronRight, X, AlertTriangle, RefreshCcw } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 // Hardcoded Baseline Patients for Simulation
-const PATIENT_PROFILES: Record<string, CareRequirement> = {
+const PATIENT_PROFILES: Record<string, CareRequirement & { condition: string }> = {
   'cardiac-emergency': {
-    // condition: 'Cardiac Arrest',
-    severity: 'critical',
-    requiredSpecialties: ['Cardiology', 'Emergency Medicine'],
-    requiredResources: ['ICU', 'Ventilator', 'Cardiac Cath Lab'],
+    condition: 'Cardiac Arrest',
+    careType: 'EMERGENCY',
+    urgency: 'CRITICAL',
+    specialists: ['Cardiology', 'Emergency Medicine'],
+    resources: ['ICU', 'Ventilator', 'Cardiac Cath Lab'],
     location: { lat: 13.92, lng: 79.68 },
-    transportMode: 'ambulance'
+    radiusKm: 100,
+    accessibilityNeeds: [],
   },
   'stroke': {
-    // condition: 'Acute Stroke',
-    severity: 'critical',
-    requiredSpecialties: ['Neurology', 'Emergency Medicine'],
-    requiredResources: ['ICU', 'Imaging'],
+    condition: 'Acute Stroke',
+    careType: 'EMERGENCY',
+    urgency: 'CRITICAL',
+    specialists: ['Neurology', 'Emergency Medicine'],
+    resources: ['ICU', 'Imaging'],
     location: { lat: 13.91, lng: 79.65 },
-    transportMode: 'ambulance'
+    radiusKm: 100,
+    accessibilityNeeds: [],
   }
 };
 
@@ -101,8 +106,8 @@ export default function AdminWhatIfPage() {
     }
 
     let type: any = 'CAPACITY_DELTA';
-    let prev = currentBaseline.val;
-    let name = targetHosp === 'GLOBAL_NETWORK' ? 'Entire Network' : MOCK_HOSPITALS.find(h => h.id === targetHosp)?.name || 'Unknown';
+    const prev = currentBaseline.val;
+    const name = targetHosp === 'GLOBAL_NETWORK' ? 'Entire Network' : MOCK_HOSPITALS.find(h => h.id === targetHosp)?.name || 'Unknown';
 
     if (targetHosp === 'GLOBAL_NETWORK' && targetProp === 'TRAFFIC') {
       type = 'TRAFFIC_MULTIPLIER';
@@ -474,11 +479,11 @@ export default function AdminWhatIfPage() {
                     </div>
                     <div className="p-4 space-y-3 flex-1 bg-[var(--cr-background)]">
                       {(() => {
-                        const baseRecs = [];
+                        const baseRecs: RecommendationResult[] = [];
                         if (result.baseline.recommendedHospital) baseRecs.push(result.baseline.recommendedHospital);
                         baseRecs.push(...result.baseline.alternatives);
 
-                        const simRecs = [];
+                        const simRecs: RecommendationResult[] = [];
                         if (result.simulated.recommendedHospital) simRecs.push(result.simulated.recommendedHospital);
                         simRecs.push(...result.simulated.alternatives);
 
@@ -528,7 +533,7 @@ export default function AdminWhatIfPage() {
                       const constrainedCount = MOCK_HOSPITALS.filter(h => {
                         const b = result.baseline.candidateStates?.[h.id];
                         const s = result.simulated.candidateStates?.[h.id];
-                        return (b === 'ELIGIBLE' || b === 'RECOMMENDED') && (s === 'AT_RISK' || s === 'LIMITED');
+                        return (b === 'ELIGIBLE' || b === 'RECOMMENDED') && (s === 'AT_RISK' || s === 'STALE_DATA');
                       }).length;
                       const unavailableCount = MOCK_HOSPITALS.filter(h => {
                         const b = result.baseline.candidateStates?.[h.id];
@@ -569,11 +574,11 @@ export default function AdminWhatIfPage() {
                     <div>
                       <h5 className="text-[10px] font-bold uppercase tracking-widest text-[var(--cr-muted)] mb-4">Routing Impact</h5>
                       {(() => {
-                        const baseRecs = [];
+                        const baseRecs: RecommendationResult[] = [];
                         if (result.baseline.recommendedHospital) baseRecs.push(result.baseline.recommendedHospital);
                         baseRecs.push(...result.baseline.alternatives);
 
-                        const simRecs = [];
+                        const simRecs: RecommendationResult[] = [];
                         if (result.simulated.recommendedHospital) simRecs.push(result.simulated.recommendedHospital);
                         simRecs.push(...result.simulated.alternatives);
 
@@ -731,11 +736,11 @@ export default function AdminWhatIfPage() {
                     </thead>
                     <tbody className="divide-y divide-[var(--cr-border)]">
                       {(() => {
-                        const baseRecs = [];
+                        const baseRecs: RecommendationResult[] = [];
                         if (result.baseline.recommendedHospital) baseRecs.push(result.baseline.recommendedHospital);
                         baseRecs.push(...result.baseline.alternatives);
 
-                        const simRecs = [];
+                        const simRecs: RecommendationResult[] = [];
                         if (result.simulated.recommendedHospital) simRecs.push(result.simulated.recommendedHospital);
                         simRecs.push(...result.simulated.alternatives);
 

@@ -1,6 +1,6 @@
 import { HospitalProfile, CapacityMetric, SpecialistMetric } from './hospital';
 import { CareRequirement } from './care';
-import { Recommendation, MatchReason } from './recommendation';
+import { RecommendationResult, MatchReason } from './recommendation';
 
 export type HospitalCandidateState = 
   | 'ELIGIBLE' 
@@ -61,13 +61,15 @@ export type ResilienceScore = 'HIGH' | 'MEDIUM' | 'LOW';
 export interface CapacityTrajectoryPoint {
   timeLabel: string; // '-60m', 'NOW', '+15m', etc.
   expectedAvailable: number;
-  trend: 'STABLE' | 'DECLINING' | 'INCREASING';
+  trend: 'STABLE' | 'DECLINING' | 'INCREASING' | 'UNKNOWN';
   isHistorical?: boolean;
 }
 
 export interface HospitalLoadIntelligence {
   pressure: CapacityPressure;
   trendDescription: string;
+  forecastAvailable: boolean;
+  forecastConfidence: ForecastConfidence;
   historicalData: CapacityTrajectoryPoint[];
   forecastData: CapacityTrajectoryPoint[];
 }
@@ -87,8 +89,10 @@ export interface IntelligenceResult {
   eligibleHospitals: HospitalProfile[];
   atRiskHospitals: HospitalProfile[];
   ineligibleHospitals: HospitalProfile[];
-  recommendedHospital: Recommendation | null;
-  alternatives: Recommendation[];
+  recommendedHospital: RecommendationResult | null;
+  alternatives: RecommendationResult[];
+  /** All ranked options, including explicitly ineligible fallback options. */
+  recommendations: RecommendationResult[];
   decisionTrace: DecisionTraceEvent[];
   networkSummary: NetworkSummary;
   candidateStates: Record<string, HospitalCandidateState>;

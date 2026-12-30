@@ -75,13 +75,17 @@ export default function NearestVsSuitable({ nearest, bestMatch, requirements }: 
             <div className="flex justify-between items-center text-sm">
               <span className="text-[var(--cr-muted)]">{reqResource} Now:</span>
               <span className="font-medium text-[var(--cr-deep-text)]">
-                {bestMatch.expectedArrivalCapacity?.currentAvailable || 3} available
+                {bestMatch.expectedArrivalCapacity?.currentAvailable ?? '--'} available
               </span>
             </div>
             <div className="flex justify-between items-center text-sm">
-              <span className="text-[var(--cr-primary)] font-medium">Predicted at arrival:</span>
+              <span className="text-[var(--cr-primary)] font-medium">
+                {bestMatch.expectedArrivalCapacity?.forecastAvailable ? 'Projected at arrival:' : 'Arrival capacity:'}
+              </span>
               <span className="font-bold text-[var(--cr-primary)]">
-                {bestMatch.expectedArrivalCapacity?.expectedAvailable || 2}
+                {bestMatch.expectedArrivalCapacity?.forecastAvailable
+                  ? bestMatch.expectedArrivalCapacity.expectedAvailable
+                  : 'Unknown'}
               </span>
             </div>
             {requirements.specialists && (

@@ -55,10 +55,10 @@ export default function NewReferralWizard() {
       return;
     }
 
-    const reqs: CareRequirement = { careType: 'SPECIALIST', urgency: 'URGENT', specialists, resources, maxDistance, radiusKm: maxDistance, location: null, accessibilityNeeds: [] };
+    const origin = { lat: 34.0522, lng: -118.2437 };
+    const reqs: CareRequirement = { careType: 'SPECIALIST', urgency: 'URGENT', specialists, resources, radiusKm: maxDistance, location: origin, accessibilityNeeds: [] };
     // Origin is hardcoded for demo, but normally geocoded from ZipCode
-    const origin = { lat: 34.0522, lng: -118.2437 }; 
-    const result = analyzeHealthcareNetwork(MOCK_HOSPITALS, MOCK_CAPACITY, MOCK_SPECIALISTS, reqs, origin);
+    const result = analyzeHealthcareNetwork(MOCK_HOSPITALS, MOCK_CAPACITY, MOCK_SPECIALISTS, reqs);
     
     // Sort by Match Score and separate Eligible vs Ineligible
     const sorted = [...result.recommendations].sort((a, b) => b.matchScore - a.matchScore);

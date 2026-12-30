@@ -44,7 +44,7 @@ export default function AdminNetworkCenterPage() {
 
     MOCK_HOSPITALS.forEach(h => {
       // 1. Hospital Status Alerts
-      if (h.networkStatus === 'UNAVAILABLE') {
+      if (h.networkStatus === 'UNAVAILABLE' || h.networkStatus === 'MAINTENANCE') {
         alerts.push({
           id: `alert-stat-${h.id}`,
           hospitalId: h.id,
@@ -55,7 +55,7 @@ export default function AdminNetworkCenterPage() {
           actionLink: `/admin/hospitals/${h.id}`,
           actionText: 'View Hospital'
         });
-      } else if (h.networkStatus === 'LIMITED' || h.networkStatus === 'AT_RISK') {
+      } else if (h.networkStatus === 'LIMITED' || h.networkStatus === 'DEGRADED') {
         alerts.push({
           id: `alert-stat-${h.id}`,
           hospitalId: h.id,
@@ -70,7 +70,7 @@ export default function AdminNetworkCenterPage() {
 
       // 2. Data Freshness Alerts
       const freshness = getFreshnessState(h.lastUpdate);
-      if (freshness === 'stale') {
+      if (freshness.state === 'STALE') {
         alerts.push({
           id: `alert-stale-${h.id}`,
           hospitalId: h.id,
@@ -269,7 +269,7 @@ export default function AdminNetworkCenterPage() {
                   <h3 className="text-xl font-semibold text-[var(--cr-deep-text)] truncate pr-4">{selectedHospital.name}</h3>
                   <div className={`px-2 py-1 rounded text-[10px] font-bold uppercase tracking-widest ${
                     selectedHospital.networkStatus === 'OPERATIONAL' ? 'bg-[var(--cr-success)]/10 text-[var(--cr-success)]' :
-                    selectedHospital.networkStatus === 'UNAVAILABLE' ? 'bg-[var(--cr-danger)]/10 text-[var(--cr-danger)]' :
+                    selectedHospital.networkStatus === 'UNAVAILABLE' || selectedHospital.networkStatus === 'MAINTENANCE' ? 'bg-[var(--cr-danger)]/10 text-[var(--cr-danger)]' :
                     'bg-[var(--cr-warning)]/10 text-[var(--cr-warning)]'
                   }`}>
                     {selectedHospital.networkStatus}
@@ -294,8 +294,8 @@ export default function AdminNetworkCenterPage() {
                 <div className="text-[10px] font-bold uppercase tracking-widest text-[var(--cr-muted)] mb-1 flex items-center gap-1">
                   <Clock size={12} /> Data Freshness
                 </div>
-                <div className={`text-sm font-semibold ${getFreshnessState(selectedHospital.lastUpdate) === 'stale' ? 'text-[var(--cr-warning)]' : 'text-[var(--cr-success)]'}`}>
-                  {getFreshnessState(selectedHospital.lastUpdate) === 'stale' ? 'Stale' : 'Live'}
+                <div className={`text-sm font-semibold ${getFreshnessState(selectedHospital.lastUpdate).state === 'STALE' ? 'text-[var(--cr-warning)]' : 'text-[var(--cr-success)]'}`}>
+                  {getFreshnessState(selectedHospital.lastUpdate).state === 'STALE' ? 'Stale' : 'Live'}
                 </div>
               </div>
               <div className="bg-white p-4">

@@ -34,7 +34,7 @@ export function useJourneyMonitor(initialJourney: CareJourney, pollingIntervalMs
     const checkDestination = () => {
       try {
         // 1. Get Requirements
-        let reqs: CareRequirement = { resources: [], specialists: [], radiusKm: 50 };
+        let reqs: CareRequirement = { careType: 'UNKNOWN', urgency: 'UNKNOWN', resources: [], specialists: [], location: journey.origin, radiusKm: 50, accessibilityNeeds: [] };
         const reqsStr = localStorage.getItem('careRequirements');
         if (reqsStr) {
           try { reqs = JSON.parse(reqsStr); } catch (e) {}
@@ -45,6 +45,7 @@ export function useJourneyMonitor(initialJourney: CareJourney, pollingIntervalMs
         
         // 3. Find Candidate State for the destination
         const destState = intel.candidateStates[journey.destinationHospitalId];
+        const destinationRecommendation = intel.recommendations.find(rec => rec.hospitalId === journey.destinationHospitalId);
         if (!destState) {
           // If completely missing from intelligence
           updateJourneyStatus('UNKNOWN', 'MONITORING', ["Hospital could not be evaluated by the network."]);
@@ -53,9 +54,9 @@ export function useJourneyMonitor(initialJourney: CareJourney, pollingIntervalMs
 
         // 4. Map Network Engine status to Journey Destination Status
         let newStatus: DestinationStatus = 'SUITABLE';
-        if (destState === 'INELIGIBLE') {
+        if (destState === 'INELIGIBLE' || destState === 'UNAVAILABLE' || destinationRecommendation?.eligibility.status === 'INELIGIBLE') {
           newStatus = 'UNAVAILABLE';
-        } else if (destState === 'AT_RISK' || destState === 'STALE_DATA') {
+        } else if (destState === 'AT_RISK' || destState === 'STALE_DATA' || destinationRecommendation?.eligibility.status === 'CONSTRAINED') {
           newStatus = 'AT_RISK';
         }
 
@@ -182,7 +183,7 @@ export function useJourneyMonitor(initialJourney: CareJourney, pollingIntervalMs
         let newProgress = Math.max(0, Math.min(100, (elapsed / totalDuration) * 100));
         if (isNaN(newProgress)) return prev;
         
-        let newStatus = prev.status;
+        let newStatus: CareJourney['status'] = prev.status;
         if (newProgress >= 100) {
           newProgress = 100;
           newStatus = 'COMPLETED';
@@ -235,7 +236,7 @@ export function useJourneyMonitor(initialJourney: CareJourney, pollingIntervalMs
           });
         }
 
-        if (newStatus === 'COMPLETED' && prev.status !== 'COMPLETED') {
+        if (newStatus === 'COMPLETED') {
            updatedEvents.push({
             id: uuidv4(),
             timestamp: new Date(now).toISOString(),

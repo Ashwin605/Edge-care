@@ -66,6 +66,14 @@ export default function StartJourneyDialog({ isOpen, onClose, recommendation, on
         etaMinutes: eta,
         distanceKm: recommendation.distanceKm || 10,
         matchScore: recommendation.matchScore || 0,
+        eligibility: recommendation.eligibility || {
+          status: 'ELIGIBLE',
+          reasons: [],
+          missingRequirements: [],
+        },
+        confidence: recommendation.hospital.dataConfidence,
+        explanations: recommendation.reasons.filter(reason => reason.met).map(reason => reason.description),
+        missingRequirements: recommendation.reasons.filter(reason => !reason.met).map(reason => reason.description),
       },
       events: [
         {

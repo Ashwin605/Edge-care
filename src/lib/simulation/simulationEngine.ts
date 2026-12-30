@@ -29,7 +29,8 @@ export function runSimulation(
   const overrides: WhatIfOverrides = {
     disabledHospitals: [],
     capacityDeltas: {},
-    specialistUnavailability: []
+    specialistUnavailability: [],
+    trafficMultiplier: 1,
   };
 
   scenario.changes.forEach(change => {

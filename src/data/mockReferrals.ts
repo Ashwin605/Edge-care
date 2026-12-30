@@ -29,10 +29,13 @@ export const MOCK_REFERRALS: Referral[] = [
     destinationHospitalId: MOCK_HOSPITALS[1].id,
     destinationHospitalName: MOCK_HOSPITALS[1].name,
     careRequirement: {
+      careType: 'GENERAL',
+      urgency: 'ROUTINE',
       resources: ['BURN_BED'],
       specialists: [],
-      maxDistance: 25,
-      location: { lat: 13.5501, lng: 79.3512, address: 'Tirupati North' }
+      radiusKm: 25,
+      location: { lat: 13.5501, lng: 79.3512 },
+      accessibilityNeeds: [],
     },
     status: 'PENDING',
     createdAt: new Date(Date.now() - 7200000).toISOString(),

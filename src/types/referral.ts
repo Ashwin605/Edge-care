@@ -14,6 +14,17 @@ export type ReferralStatus =
   | 'CANCELLED' 
   | 'COMPLETED';
 
+export type ReferralActivityType =
+  | 'REFERRAL_CREATED'
+  | 'REVIEW_STARTED'
+  | 'ACCEPTED'
+  | 'DECLINED'
+  | 'CANCELLED'
+  | 'JOURNEY_STARTED'
+  | 'JOURNEY_COMPLETED'
+  | 'CREATED'
+  | 'RECEIVED';
+
 export interface Referral {
   id: string;
   patientReference: string; // e.g. "PT-8429" - masks PII
@@ -32,6 +43,7 @@ export interface ReferralActivity {
   id: string;
   referralId: string;
   timestamp: string;
-  type: 'CREATED' | 'RECEIVED' | 'ACCEPTED' | 'DECLINED' | 'JOURNEY_STARTED';
+  type: ReferralActivityType;
   description: string;
+  actorId?: { id: string; role: 'REFERRER' | 'HOSPITAL_STAFF' | 'SYSTEM' };
 }

@@ -5,7 +5,8 @@
 // ============================================================
 
 export type ResourceStatus = 'AVAILABLE' | 'LIMITED' | 'UNAVAILABLE';
-export type NetworkStatus = 'OPERATIONAL' | 'DEGRADED' | 'MAINTENANCE';
+export type NetworkStatus = 'OPERATIONAL' | 'DEGRADED' | 'MAINTENANCE' | 'LIMITED' | 'UNAVAILABLE';
+export type EmergencyStatus = NetworkStatus | 'DIVERT';
 
 export interface HospitalProfile {
   id: string;
@@ -16,7 +17,7 @@ export interface HospitalProfile {
     lng: number;
   };
   networkStatus: NetworkStatus;
-  emergencyStatus?: NetworkStatus;
+  emergencyStatus?: EmergencyStatus;
   lastUpdate: string; // ISO string
   dataConfidence: 'HIGH' | 'MEDIUM' | 'LOW';
   accessibilityFeatures?: string[];

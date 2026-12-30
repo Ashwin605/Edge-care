@@ -34,7 +34,7 @@ export default function AdminResourceEditorPage() {
 
   // Handle Capacity Changes (Numeric constraints)
   const updateNumericCapacity = (capId: string, field: 'total' | 'occupied', valStr: string) => {
-    let val = parseInt(valStr);
+    const val = parseInt(valStr);
     if (isNaN(val)) return; // Allow empty string for backspacing if needed, but parseInt handles numbers
 
     setCapacities(prev => prev.map(c => {

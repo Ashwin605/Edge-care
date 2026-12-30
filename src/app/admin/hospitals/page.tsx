@@ -135,7 +135,7 @@ export default function AdminHospitalsPage() {
                         <div className="text-xs text-[var(--cr-muted)] mt-1">{h.id} • {(h.address || "")}</div>
                       </td>
                       <td className="px-6 py-4 hidden md:table-cell">
-                        {getStatusBadge(h.emergencyStatus)}
+                        {getStatusBadge(h.emergencyStatus || 'UNKNOWN')}
                       </td>
                       <td className="px-6 py-4">
                         {getStatusBadge(h.networkStatus)}

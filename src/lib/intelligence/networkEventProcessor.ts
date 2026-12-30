@@ -24,7 +24,7 @@ export function processNetworkEventForJourneys(event: NetworkEvent): CareJourney
   }
 
   // 3. Re-evaluate destination using existing matching engine
-  let reqs: CareRequirement = { resources: [], specialists: [], radiusKm: 50 };
+  let reqs: CareRequirement = { careType: 'UNKNOWN', urgency: 'UNKNOWN', resources: [], specialists: [], location: activeJourney.origin, radiusKm: 50, accessibilityNeeds: [] };
   const reqsStr = localStorage.getItem('careRequirements');
   if (reqsStr) {
     try { reqs = JSON.parse(reqsStr); } catch (e) {}
@@ -41,20 +41,21 @@ export function processNetworkEventForJourneys(event: NetworkEvent): CareJourney
   // Run full evaluation
   const intel = analyzeHealthcareNetwork(MOCK_HOSPITALS, MOCK_CAPACITY, MOCK_SPECIALISTS, reqs);
   const destState = intel.candidateStates[activeJourney.destinationHospitalId];
+  const destination = intel.recommendations.find(rec => rec.hospitalId === activeJourney.destinationHospitalId);
 
   if (!destState) return [];
 
   // 4. Map Network Engine status to Journey Destination Status
   let newStatus: DestinationStatus = 'SUITABLE';
-  if (destState.eligibility.status === 'INELIGIBLE') {
+  if (destState === 'INELIGIBLE' || destState === 'UNAVAILABLE' || destination?.eligibility.status === 'INELIGIBLE') {
     newStatus = 'UNAVAILABLE';
-  } else if (destState.eligibility.status === 'CONSTRAINED') {
+  } else if (destState === 'AT_RISK' || destState === 'STALE_DATA' || destination?.eligibility.status === 'CONSTRAINED') {
     newStatus = 'AT_RISK';
   }
 
   // 5. Apply changes if status drifted from current snapshot
   if (newStatus !== activeJourney.destinationStatus) {
-    const reasons = destState.reasons.map(r => r.description).concat(destState.missingRequirements);
+    const reasons = (intel.allReasons[activeJourney.destinationHospitalId] || []).filter(reason => !reason.met).map(reason => reason.description);
     
     activeJourney.destinationStatus = newStatus;
     activeJourney.events.push({

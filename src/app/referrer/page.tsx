@@ -192,9 +192,9 @@ export default function ReferrerDashboard() {
                       {hasWarning && <AlertTriangle size={14} className="text-[var(--cr-warning)] shrink-0 mt-0.5" />}
                     </div>
                     <div className="flex items-center gap-2 mt-1">
-                      <span className="text-xs font-bold text-[var(--cr-muted)] bg-gray-100 px-1.5 py-0.5 rounded">{h.distanceKm} km</span>
-                      <span className={`text-[10px] font-bold uppercase ${(h.operationalStatus || '').valueOf() === 'ACCEPTING_ALL' ? 'text-[var(--cr-success)]' : 'text-[var(--cr-warning)]'}`}>
-                        {(h.operationalStatus || 'UNKNOWN').replace(/_/g, ' ')}
+                      <span className="text-xs font-bold text-[var(--cr-muted)] bg-gray-100 px-1.5 py-0.5 rounded">{caps.reduce((total, item) => total + item.available, 0)} capacity available</span>
+                      <span className={`text-[10px] font-bold uppercase ${h.networkStatus === 'OPERATIONAL' ? 'text-[var(--cr-success)]' : 'text-[var(--cr-warning)]'}`}>
+                        {h.networkStatus.replace(/_/g, ' ')}
                       </span>
                     </div>
                   </div>

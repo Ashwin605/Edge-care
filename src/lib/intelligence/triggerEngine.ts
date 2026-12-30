@@ -13,21 +13,22 @@ export function detectRerouteTriggers(journey: CareJourney, originalReqs: CareRe
   // 1. Evaluate destination against original requirements
   const intel = analyzeHealthcareNetwork(MOCK_HOSPITALS, MOCK_CAPACITY, MOCK_SPECIALISTS, originalReqs);
   const destState = intel.candidateStates[journey.destinationHospitalId];
+  const destination = intel.recommendations.find(rec => rec.hospitalId === journey.destinationHospitalId);
 
   if (!destState) {
     return createTrigger('DESTINATION_UNAVAILABLE', 'CRITICAL', journey.destinationHospitalId, 'The destination hospital is currently unavailable.');
   }
 
   // 2. Hard Triggers (Eligibility drop)
-  if (destState.eligibility.status === 'INELIGIBLE') {
-    // Check missing resources
-    const missingResources = destState.reasons.filter(r => r.code === 'MISSING_RESOURCE');
+  if (destState === 'INELIGIBLE' || destState === 'UNAVAILABLE' || destination?.eligibility.status === 'INELIGIBLE') {
+    const reasons = destination?.eligibility.missingRequirements || intel.allReasons[journey.destinationHospitalId]?.filter(reason => !reason.met).map(reason => reason.description) || [];
+    const missingResources = reasons.filter(reason => /resource unavailable|required resource/i.test(reason));
     if (missingResources.length > 0) {
       return createTrigger('REQUIRED_RESOURCE_UNAVAILABLE', 'CRITICAL', journey.destinationHospitalId, 'The required resources are no longer available at this destination.');
     }
     
     // Check missing specialists
-    const missingSpecialist = destState.reasons.filter(r => r.code === 'MISSING_SPECIALIST');
+    const missingSpecialist = reasons.filter(reason => /specialist unavailable|required specialist/i.test(reason));
     if (missingSpecialist.length > 0) {
       return createTrigger('REQUIRED_SPECIALIST_UNAVAILABLE', 'CRITICAL', journey.destinationHospitalId, 'The required specialist is currently unavailable.');
     }
@@ -37,7 +38,7 @@ export function detectRerouteTriggers(journey: CareJourney, originalReqs: CareRe
   }
 
   // 3. Soft Triggers (Constraint / Deterioration)
-  if (destState.eligibility.status === 'CONSTRAINED') {
+  if (destState === 'AT_RISK' || destState === 'STALE_DATA' || destination?.eligibility.status === 'CONSTRAINED') {
     return createTrigger('CAPACITY_RISK', 'WARNING', journey.destinationHospitalId, 'The required capacity at the destination is becoming constrained.');
   }
 

@@ -4,7 +4,9 @@ export type EventType =
   | 'RESOURCE_STATUS_CHANGED'
   | 'SPECIALIST_STATUS_CHANGED'
   | 'DATA_BECAME_STALE'
-  | 'RESOURCE_BECAME_UNAVAILABLE';
+  | 'RESOURCE_BECAME_UNAVAILABLE'
+  | 'REFERRAL_ACCEPTED'
+  | 'REFERRAL_DECLINED';
 
 import { processNetworkEventForJourneys } from '../lib/intelligence/networkEventProcessor';
 

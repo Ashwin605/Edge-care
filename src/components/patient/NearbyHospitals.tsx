@@ -53,7 +53,7 @@ export default function NearbyHospitals({ hospitals, userLocation, selectedId, o
         // Freshness
         const diff = Date.now() - new Date(hospital.lastUpdate).getTime();
         const minsAgo = Math.max(0, Math.floor(diff / 60000));
-        let freshnessStr = minsAgo < 1 ? 'Updated just now' : `Updated: ${minsAgo}m ago`;
+        const freshnessStr = minsAgo < 1 ? 'Updated just now' : `Updated: ${minsAgo}m ago`;
 
         return (
           <div 

@@ -2,6 +2,7 @@ import { HospitalProfile, CapacityMetric, SpecialistMetric } from '../../types/h
 import { CareRequirement } from '../../types/care';
 import { TotalTimeToCareResult, ForecastConfidence } from '../../types/intelligence';
 import { estimateIntakeTime } from './intakeEstimator';
+import { normalizeResourceName, normalizeSpecialtyName } from './capabilityNormalization';
 
 export function calculateTotalTimeToCare(
   hospital: HospitalProfile,
@@ -20,7 +21,7 @@ export function calculateTotalTimeToCare(
   // Simple heuristic: if core resources are heavily occupied, add a delay factor.
   let resourceAvailabilityFactor = 0;
   if (requirements.resources && requirements.resources.length > 0) {
-    const requiredCap = capacity.find(c => requirements.resources.includes(c.name));
+    const requiredCap = capacity.find(c => requirements.resources.some(resource => normalizeResourceName(resource) === normalizeResourceName(c.name)));
     if (requiredCap && requiredCap.total > 0) {
       if (requiredCap.available === 0) {
         resourceAvailabilityFactor = 15; // High penalty for zero beds
@@ -35,7 +36,7 @@ export function calculateTotalTimeToCare(
   let specialistAvailabilityFactor = 0;
   if (requirements.specialists && requirements.specialists.length > 0) {
     requirements.specialists.forEach(specName => {
-      const spec = specialists.find(s => s.specialty === specName);
+      const spec = specialists.find(s => normalizeSpecialtyName(s.specialty) === normalizeSpecialtyName(specName));
       if (!spec || spec.status === 'UNAVAILABLE') {
         specialistAvailabilityFactor += 20; // High penalty if specialist isn't there
       } else if (spec.status === 'LIMITED') {
@@ -48,7 +49,7 @@ export function calculateTotalTimeToCare(
   const totalEstimatedMinutes = travelMinutes + estimatedIntakeMinutes + resourceAvailabilityFactor + specialistAvailabilityFactor;
 
   // Confidence based on data freshness and network status
-  let confidence: ForecastConfidence = hospital.dataConfidence;
+  const confidence: ForecastConfidence = hospital.dataConfidence;
   
   // Create Explanation
   let explanation = '';

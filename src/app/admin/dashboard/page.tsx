@@ -52,7 +52,7 @@ export default function AdminDashboardPage() {
     hospitals.forEach(h => {
       // 1. Status count
       if (h.networkStatus === 'OPERATIONAL') operational++;
-      else if (h.networkStatus === 'LIMITED') limited++;
+      else if (h.networkStatus === 'LIMITED' || h.networkStatus === 'DEGRADED') limited++;
       else unavailable++;
 
       // 2. Freshness check
@@ -71,16 +71,16 @@ export default function AdminDashboardPage() {
       }
 
       // 3. Status Alerts
-      if (h.networkStatus === 'LIMITED') {
+      if (h.networkStatus === 'LIMITED' || h.networkStatus === 'DEGRADED') {
         criticalAlerts.push({
           id: `lim-${h.id}`,
           hospitalId: h.id,
           hospital: h.name,
-          problem: 'Operational status LIMITED',
+          problem: `Operational status ${h.networkStatus}`,
           severity: 'WARNING',
           timeAgo
         });
-      } else if (h.networkStatus === 'UNAVAILABLE') {
+      } else if (h.networkStatus === 'UNAVAILABLE' || h.networkStatus === 'MAINTENANCE') {
         criticalAlerts.push({
           id: `unav-${h.id}`,
           hospitalId: h.id,
@@ -165,6 +165,9 @@ export default function AdminDashboardPage() {
       limited,
       unavailable,
       staleCount,
+      healthScore,
+      healthStatus,
+      healthColor,
       criticalAlerts: criticalAlerts.sort((a, b) => b.severity.localeCompare(a.severity)),
       pressureHospitals: pressureHospitals.slice(0, 5),
       capacitySums,

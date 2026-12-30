@@ -1,6 +1,7 @@
 import React from 'react';
 
-export default function ReferralDetails({ params }: { params: { id: string } }) {
+export default async function ReferralDetails({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex items-center gap-4">
@@ -9,7 +10,7 @@ export default function ReferralDetails({ params }: { params: { id: string } }) 
         </a>
         <div>
           <h1 className="text-2xl font-bold text-[var(--cr-deep-text)] tracking-tight">Referral Details</h1>
-          <p className="text-[var(--cr-muted)] mt-1">ID: {params.id}</p>
+          <p className="text-[var(--cr-muted)] mt-1">ID: {id}</p>
         </div>
       </div>
 

@@ -24,7 +24,7 @@ export default function CareRequirementWizard() {
     careType: 'UNKNOWN',
     urgency: 'UNKNOWN',
     resources: [],
-    specialists: 'UNKNOWN',
+    specialists: [],
     location: null,
     radiusKm: 20,
     accessibilityNeeds: []
@@ -58,7 +58,7 @@ export default function CareRequirementWizard() {
     setIsAnalyzing(true);
     
     // Ensure location is set — try again if it was missed earlier
-    let finalReqs = { ...reqs };
+    const finalReqs = { ...reqs };
     if (!finalReqs.location) {
       try {
         const loc = await getCurrentLocation();
@@ -129,7 +129,7 @@ export default function CareRequirementWizard() {
           )}
           {step === 4 && (
             <motion.div key="step4" variants={variants} initial="initial" animate="animate" exit="exit" className="w-full">
-              <SpecialistStep value={reqs.specialists} onNext={(val) => handleNext({ specialists: val })} onBack={handleBack} />
+              <SpecialistStep value={reqs.specialists[0] || null} onNext={(val) => handleNext({ specialists: val && val !== 'UNKNOWN' && val !== 'NONE' ? [val] : [] })} onBack={handleBack} />
             </motion.div>
           )}
           {step === 5 && (

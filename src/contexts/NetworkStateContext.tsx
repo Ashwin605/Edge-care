@@ -3,10 +3,10 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { MOCK_REFERRALS, MOCK_REFERRAL_ACTIVITY } from '@/data/mockReferrals';
 import { MOCK_CAPACITY } from '@/data/mockHospitalCapacity';
-import { MOCK_NETWORK_EVENTS } from '@/data/mockEvents';
+import { MOCK_NETWORK_EVENTS, NetworkEvent } from '@/data/mockEvents';
 import { MOCK_HOSPITALS } from '@/data/mockHospitals';
 import { Referral, ReferralActivity } from '@/types/referral';
-import { CapacityMetric, NetworkEvent, HospitalProfile } from '@/types/intelligence';
+import { CapacityMetric, HospitalProfile } from '@/types/hospital';
 import { transitionReferral } from '@/lib/referrals/lifecycleEngine';
 
 interface NetworkStateContextType {
@@ -55,9 +55,10 @@ export function NetworkStateProvider({ children }: { children: ReactNode }) {
         id: `evt-${Date.now()}`,
         type: 'REFERRAL_ACCEPTED',
         hospitalId: updatedReferral.destinationHospitalId,
-        hospitalName: updatedReferral.destinationHospitalName,
+        hospitalName: updatedReferral.destinationHospitalName || 'Unknown hospital',
         severity: 'INFO',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
+        source: 'Referral workflow',
       };
       setNetworkEvents(prevEvt => [newEvent, ...prevEvt]);
 
@@ -87,10 +88,11 @@ export function NetworkStateProvider({ children }: { children: ReactNode }) {
         id: `evt-${Date.now()}`,
         type: 'HOSPITAL_STATUS_CHANGED', // Closest match, or we could add REFERRAL_DECLINED
         hospitalId: updatedReferral.destinationHospitalId,
-        hospitalName: updatedReferral.destinationHospitalName,
+        hospitalName: updatedReferral.destinationHospitalName || 'Unknown hospital',
         severity: 'WARNING',
         timestamp: new Date().toISOString(),
-        newState: 'Declined Referral'
+        newState: 'Declined Referral',
+        source: 'Referral workflow',
       };
       setNetworkEvents(prevEvt => [newEvent, ...prevEvt]);
 
@@ -107,7 +109,7 @@ export function NetworkStateProvider({ children }: { children: ReactNode }) {
     setCapacity(prev => {
       const hospitalCaps = prev[hospitalId] || [];
       const updatedCaps = hospitalCaps.map(c => 
-        c.type === resourceType ? { ...c, available: newAvailable, lastUpdated: new Date().toISOString() } : c
+        c.name === resourceType ? { ...c, available: newAvailable } : c
       );
       
       // Fire network event
@@ -118,6 +120,7 @@ export function NetworkStateProvider({ children }: { children: ReactNode }) {
         hospitalName: hospitals.find(h => h.id === hospitalId)?.name || 'Unknown',
         severity: newAvailable === 0 ? 'CRITICAL' : 'INFO',
         timestamp: new Date().toISOString(),
+        source: 'Hospital capacity update',
       };
       setNetworkEvents(prevEvt => [newEvent, ...prevEvt]);
 

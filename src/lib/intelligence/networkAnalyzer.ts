@@ -15,7 +15,7 @@ import { calculateDistance, calculateETA } from './etaService';
 import { checkEligibility } from './eligibilityEngine';
 import { analyzeHospitalLoad } from './capacityForecast';
 import { generateExplanation } from './decisionExplanation';
-import { Recommendation } from '../../types/recommendation';
+import { MatchReason, RecommendationResult } from '../../types/recommendation';
 import { calculateTotalTimeToCare } from './totalTimeToCare';
 
 export function analyzeHealthcareNetwork(
@@ -43,7 +43,7 @@ export function analyzeHealthcareNetwork(
   const ineligibleHospitals: HospitalProfile[] = [];
   const candidateStates: Record<string, HospitalCandidateState> = {};
   const loadIntelligence: IntelligenceResult['loadIntelligence'] = {};
-  const recommendations: Recommendation[] = [];
+  const recommendations: RecommendationResult[] = [];
   const allReasons: Record<string, MatchReason[]> = {};
 
   let specialtyMatchedCount = 0;
@@ -121,7 +121,7 @@ export function analyzeHealthcareNetwork(
     // Analyze load for ALL capacities
     for (const c of capacity) {
       const delta = overrides?.capacityDeltas?.[hospital.id]?.[c.name] || 0;
-      loadIntelligence[hospital.id][c.name] = analyzeHospitalLoad(hospital.id, c, etaMinutes, delta);
+      loadIntelligence[hospital.id][c.name] = analyzeHospitalLoad(c, etaMinutes);
     }
 
     const coreResource = requirements.resources?.find(r => ['icu', 'ventilator', 'general beds'].includes(r.toLowerCase()));
@@ -136,14 +136,17 @@ export function analyzeHealthcareNetwork(
         expectedArrivalCapacity = {
           resourceName: resMatch.name,
           currentAvailable: resMatch.available,
-          expectedAvailable: arrivalPoint.expectedAvailable
+          expectedAvailable: arrivalPoint.expectedAvailable,
+          forecastAvailable: intel.forecastAvailable,
         };
 
-        if (arrivalPoint.expectedAvailable <= 0 || intel.pressure === 'CRITICAL') {
+        if (intel.forecastAvailable && (arrivalPoint.expectedAvailable <= 0 || intel.pressure === 'CRITICAL')) {
           isAtRisk = true;
-          reasons.push({ description: `Expected to be full upon arrival (${etaMinutes}m ETA)`, met: false });
+          reasons.push({ description: `Capacity trend projects no ${resMatch.name} availability at arrival (${etaMinutes}m ETA)`, met: false });
+        } else if (intel.forecastAvailable) {
+          reasons.push({ description: `Capacity trend projects availability at arrival (${etaMinutes}m ETA)`, met: true });
         } else {
-          reasons.push({ description: `Expected to have capacity upon arrival`, met: true });
+          reasons.push({ description: `Current reported ${resMatch.name} capacity is ${resMatch.available}; no dated history is available to project changes before arrival`, met: true });
         }
       }
     }
@@ -197,6 +200,14 @@ export function analyzeHealthcareNetwork(
       distanceKm: parseFloat(distanceKm.toFixed(1)),
       etaMinutes,
       reasons,
+      eligibility: {
+        status: isAtRisk || hospital.dataConfidence === 'LOW' ? 'CONSTRAINED' : 'ELIGIBLE',
+        reasons: reasons.filter(reason => !reason.met).map(reason => reason.description),
+        missingRequirements: reasons.filter(reason => !reason.met).map(reason => reason.description),
+      },
+      confidence: hospital.dataConfidence,
+      explanations: reasons.filter(reason => reason.met).map(reason => reason.description),
+      missingRequirements: reasons.filter(reason => !reason.met).map(reason => reason.description),
       expectedArrivalCapacity,
       totalTimeToCare
     });
@@ -214,8 +225,9 @@ export function analyzeHealthcareNetwork(
     const existingIds = new Set(recommendations.map(r => r.hospitalId));
     
     // Sort all hospitals by distance and add the closest ones as fallbacks
+    const disabledHospitalIds = new Set(overrides?.disabledHospitals || []);
     const sortedByDistance = hospitals
-      .filter(h => h.coordinates && !existingIds.has(h.id))
+      .filter(h => h.coordinates && !existingIds.has(h.id) && !disabledHospitalIds.has(h.id))
       .map(h => ({
         hospital: h,
         distance: calculateDistance(requirements.location!, h.coordinates!),
@@ -226,9 +238,12 @@ export function analyzeHealthcareNetwork(
       if (recommendations.length >= MIN_RESULTS) break;
       
       const etaMinutes = Math.round(calculateETA(distance) * (overrides?.trafficMultiplier || 1.0));
-      const fallbackReasons = [{ description: 'Added as nearest available option (relaxed criteria)', met: true }];
+      const fallbackReasons = [
+        ...(allReasons[hospital.id] || []),
+        { description: 'Shown as a nearest fallback; strict care requirements were not met', met: false },
+      ];
       allReasons[hospital.id] = fallbackReasons;
-      candidateStates[hospital.id] = 'ELIGIBLE';
+      candidateStates[hospital.id] = candidateStates[hospital.id] || 'INELIGIBLE';
 
       recommendations.push({
         hospitalId: hospital.id,
@@ -237,6 +252,14 @@ export function analyzeHealthcareNetwork(
         distanceKm: parseFloat(distance.toFixed(1)),
         etaMinutes,
         reasons: fallbackReasons,
+        eligibility: {
+          status: 'INELIGIBLE',
+          reasons: fallbackReasons.filter(reason => !reason.met).map(reason => reason.description),
+          missingRequirements: fallbackReasons.filter(reason => !reason.met).map(reason => reason.description),
+        },
+        confidence: hospital.dataConfidence,
+        explanations: fallbackReasons.filter(reason => reason.met).map(reason => reason.description),
+        missingRequirements: fallbackReasons.filter(reason => !reason.met).map(reason => reason.description),
       });
     }
     
@@ -253,11 +276,13 @@ export function analyzeHealthcareNetwork(
   addTrace('Capacity forecast calculated for ETA');
 
   // Always recommend the top-scoring hospital if any exist
-  const recommendedRec = recommendations.length > 0 ? recommendations[0] : null;
-  const alternatives = recommendedRec ? recommendations.slice(1) : recommendations;
+  const recommendedRec = recommendations.find(rec => rec.eligibility.status !== 'INELIGIBLE') || null;
+  const alternatives = recommendedRec ? recommendations.filter(rec => rec !== recommendedRec) : recommendations;
 
   if (recommendedRec) {
-    candidateStates[recommendedRec.hospitalId] = 'RECOMMENDED';
+    if (candidateStates[recommendedRec.hospitalId] === 'ELIGIBLE') {
+      candidateStates[recommendedRec.hospitalId] = 'RECOMMENDED';
+    }
     addTrace(`${recommendedRec.hospital.name} selected as best match`);
   }
 
@@ -268,9 +293,10 @@ export function analyzeHealthcareNetwork(
 
   // --- RESILIENCE SCORING ---
   let resilienceScore: 'HIGH' | 'MEDIUM' | 'LOW' = 'LOW';
-  if (alternatives.length >= 3) {
+  const suitableAlternativeCount = alternatives.filter(rec => rec.eligibility.status === 'ELIGIBLE').length;
+  if (suitableAlternativeCount >= 3) {
     resilienceScore = 'HIGH';
-  } else if (alternatives.length >= 1) {
+  } else if (suitableAlternativeCount >= 1) {
     resilienceScore = 'MEDIUM';
   }
 
@@ -291,6 +317,7 @@ export function analyzeHealthcareNetwork(
     ineligibleHospitals,
     recommendedHospital: recommendedRec,
     alternatives,
+    recommendations,
     decisionTrace: trace,
     networkSummary,
     candidateStates,

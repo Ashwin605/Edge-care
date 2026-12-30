@@ -55,9 +55,9 @@ export default function RecommendationExplanation({
             Care Requirement Match
           </h3>
           <div className="space-y-3">
-            {requirements.specialists && requirements.specialists !== 'UNKNOWN' && (
+            {requirements.specialists.length > 0 && (
               <div className="flex justify-between items-center text-sm border-b border-[var(--cr-border)] pb-2">
-                <span className="text-[var(--cr-deep-text)] font-medium">{requirements.specialists}</span>
+                <span className="text-[var(--cr-deep-text)] font-medium">{requirements.specialists.join(', ')}</span>
                 <span className="flex items-center gap-1 text-[var(--cr-success)] text-xs font-bold uppercase"><Check size={14}/> Available</span>
               </div>
             )}
@@ -73,7 +73,7 @@ export default function RecommendationExplanation({
                 <span className="flex items-center gap-1 text-[var(--cr-success)] text-xs font-bold uppercase"><Check size={14}/> Available</span>
               </div>
             ))}
-            {!requirements.specialists && requirements.resources.length === 0 && (
+            {requirements.specialists.length === 0 && requirements.resources.length === 0 && (
                <div className="text-sm text-[var(--cr-muted)] italic">General care requirements met.</div>
             )}
           </div>
@@ -92,7 +92,11 @@ export default function RecommendationExplanation({
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-[var(--cr-muted)]">Arrival forecast:</span>
-                <span className="font-medium text-[var(--cr-primary)]">{expectedArrivalCapacity.expectedAvailable} {expectedArrivalCapacity.resourceName} beds expected</span>
+                <span className="font-medium text-[var(--cr-primary)]">
+                  {expectedArrivalCapacity.forecastAvailable
+                    ? `${expectedArrivalCapacity.expectedAvailable} ${expectedArrivalCapacity.resourceName} expected at arrival`
+                    : `Arrival availability is unknown; ${expectedArrivalCapacity.currentAvailable} ${expectedArrivalCapacity.resourceName} currently reported`}
+                </span>
               </div>
               {loadIntel && (
                 <div className="flex justify-between text-sm">

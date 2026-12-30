@@ -9,7 +9,7 @@ interface CapacityTrajectoryTimelineProps {
 }
 
 export default function CapacityTrajectoryTimeline({ recommendation, loadIntel }: CapacityTrajectoryTimelineProps) {
-  const { hospital, expectedArrivalCapacity, totalTimeToCare } = recommendation;
+  const { hospital, expectedArrivalCapacity } = recommendation;
   
   if (!expectedArrivalCapacity) return null;
 
@@ -31,7 +31,7 @@ export default function CapacityTrajectoryTimeline({ recommendation, loadIntel }
   if (trendUpper.includes('INCREAS') || trendUpper.includes('STABLE')) trendColor = 'text-[var(--cr-success)]';
 
   let confidenceColor = 'text-[var(--cr-success)]';
-  const conf = totalTimeToCare?.confidence || 'MEDIUM';
+  const conf = loadIntel.forecastAvailable ? loadIntel.forecastConfidence : 'LOW';
   if (conf === 'MEDIUM') confidenceColor = 'text-[var(--cr-warning)]';
   if (conf === 'LOW') confidenceColor = 'text-[var(--cr-danger)]';
 
@@ -48,7 +48,7 @@ export default function CapacityTrajectoryTimeline({ recommendation, loadIntel }
         </div>
         <div className="text-right flex flex-col items-end">
           <div className="text-[10px] font-bold tracking-[0.2em] uppercase text-[var(--cr-muted)] bg-[var(--cr-primary)]/10 text-[var(--cr-primary)] px-2 py-1 rounded">
-            Expected Arrival
+            {loadIntel.forecastAvailable ? 'Projected at Arrival' : 'Current Snapshot'}
           </div>
           <div className="text-2xl font-bold text-[var(--cr-primary)] mt-2">
             {arrivalMinutes} MIN
@@ -104,7 +104,9 @@ export default function CapacityTrajectoryTimeline({ recommendation, loadIntel }
         {/* Accessibility Text Summary */}
         <div className="mt-4 bg-[var(--cr-background)] p-4 rounded-lg text-sm text-[var(--cr-deep-text)] border border-[var(--cr-border)]/50">
           <span className="sr-only">Chart Summary: </span>
-          {expectedArrivalCapacity.resourceName} capacity is currently {nowPoint?.expectedAvailable || 'Unknown'} available and is expected to be {expectedArrivalCapacity.expectedAvailable} available when you arrive.
+          {loadIntel.forecastAvailable
+            ? `${expectedArrivalCapacity.resourceName} capacity is currently ${nowPoint?.expectedAvailable ?? 'unknown'} available and the observed trend projects ${expectedArrivalCapacity.expectedAvailable} available at arrival.`
+            : `${expectedArrivalCapacity.resourceName} currently reports ${expectedArrivalCapacity.currentAvailable} available. No dated capacity history is connected, so the arrival value is not a forecast.`}
         </div>
 
         {/* Details Grid */}
@@ -113,7 +115,7 @@ export default function CapacityTrajectoryTimeline({ recommendation, loadIntel }
           <div className="flex flex-col">
             <span className="text-[10px] font-bold tracking-[0.2em] uppercase text-[var(--cr-muted)] mb-2">Trend</span>
             <span className={`font-medium tracking-wide uppercase ${trendColor}`}>
-              {loadIntel.pressure === 'CRITICAL' ? 'CRITICAL' : loadIntel.trendDescription.split(' ')[0]}
+              {loadIntel.pressure === 'CRITICAL' ? 'CRITICAL' : loadIntel.trendDescription}
             </span>
           </div>
           

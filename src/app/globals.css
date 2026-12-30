@@ -24,8 +24,8 @@
   --cr-surface-overlay: rgba(255, 255, 255, 0.92);
 
   /* ─── Typography ──────────────────────────────────────────── */
-  --font-sans: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 /* ─── Tailwind v4 Theme Tokens ────────────────────────────── */
@@ -41,8 +41,8 @@
   --color-border: var(--cr-border);
   --color-surface: var(--cr-surface);
   --color-muted: var(--cr-muted);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 /* ─── Base Reset ──────────────────────────────────────────── */

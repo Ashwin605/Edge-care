@@ -23,8 +23,10 @@ export function generateExplanation(recommendation: Recommendation, requirements
     parts.push(`required resources (${requirements.resources.join(', ')}) are operational,`);
   }
 
-  if (expectedArrivalCapacity && expectedArrivalCapacity.expectedAvailable > 0) {
-    parts.push(`and there is a high probability of ${expectedArrivalCapacity.resourceName} capacity at your expected arrival.`);
+  if (expectedArrivalCapacity && !expectedArrivalCapacity.forecastAvailable) {
+    parts.push(`current reported ${expectedArrivalCapacity.resourceName} capacity is ${expectedArrivalCapacity.currentAvailable}; there is not enough dated history to predict capacity at arrival`);
+  } else if (expectedArrivalCapacity && expectedArrivalCapacity.expectedAvailable > 0) {
+    parts.push(`the observed capacity trend projects ${expectedArrivalCapacity.expectedAvailable} ${expectedArrivalCapacity.resourceName} available at your estimated arrival.`);
   } else if (expectedArrivalCapacity && expectedArrivalCapacity.expectedAvailable <= 0) {
     parts.push(`however, ${expectedArrivalCapacity.resourceName} capacity is expected to be full by the time you arrive.`);
   }

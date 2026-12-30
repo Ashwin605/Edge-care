@@ -47,7 +47,9 @@ export function ArrivalCapacity({ recommendation }: { recommendation: Recommenda
 
   return (
     <div className="bg-[var(--cr-background)] border border-[var(--cr-border)] rounded-xl p-4 mt-6">
-      <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--cr-muted)] mb-4">Capacity Forecast</h4>
+      <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--cr-muted)] mb-4">
+        {cap.forecastAvailable ? 'Capacity Trend Projection' : 'Reported Capacity Snapshot'}
+      </h4>
       
       <div className="grid grid-cols-3 gap-4">
         <div>
@@ -63,9 +65,11 @@ export function ArrivalCapacity({ recommendation }: { recommendation: Recommenda
         </div>
 
         <div>
-          <span className="block text-[10px] uppercase font-bold text-[var(--cr-muted)] mb-1">Expected at Arrival</span>
+          <span className="block text-[10px] uppercase font-bold text-[var(--cr-muted)] mb-1">
+            {cap.forecastAvailable ? 'Projected at Arrival' : 'Arrival Capacity'}
+          </span>
           <span className={`text-lg font-bold flex items-center gap-1 ${cap.expectedAvailable > 0 ? 'text-[var(--cr-success)]' : 'text-[var(--cr-critical)]'}`}>
-            {cap.expectedAvailable} {cap.resourceName} beds
+            {cap.forecastAvailable ? `${cap.expectedAvailable} ${cap.resourceName}` : 'Unknown'}
           </span>
         </div>
       </div>

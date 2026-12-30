@@ -26,15 +26,17 @@ export default function IntelligentHospitalComparison({
   // Helper to safely get capacities
   const getCapacity = (rec: Recommendation) => {
     const coreResource = requirements.resources.find(r => ['icu', 'ventilator', 'general beds'].includes(r.toLowerCase()));
-    if (!coreResource) return { current: '--', expected: '--' };
+    if (!coreResource) return { current: '--', expected: '--' as const };
 
     if (rec.expectedArrivalCapacity && rec.expectedArrivalCapacity.resourceName.toLowerCase() === coreResource.toLowerCase()) {
        return {
          current: rec.expectedArrivalCapacity.currentAvailable,
-         expected: rec.expectedArrivalCapacity.expectedAvailable
+         expected: rec.expectedArrivalCapacity.forecastAvailable
+           ? rec.expectedArrivalCapacity.expectedAvailable
+           : 'Unknown' as const
        };
     }
-    return { current: '--', expected: '--' };
+    return { current: '--', expected: '--' as const };
   };
 
   // Find "best" values to highlight

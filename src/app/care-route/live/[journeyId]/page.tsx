@@ -45,12 +45,13 @@ function LiveJourneyMonitor({ initialJourney, onCancel }: { initialJourney: Care
        
        // 2. Publish the Network Event
        publishNetworkEvent({
-         id: uuidv4(),
-         timestamp: new Date().toISOString(),
-         type: 'CAPACITY_CHANGE',
+         type: 'CAPACITY_CHANGED',
          hospitalId: journey.destinationHospitalId,
-         resourceId: 'ICU_BED',
-         details: 'Simulated failure for demo purposes.'
+         hospitalName: journey.recommendationSnapshot.hospital.name,
+         resourceId: caps[0].name,
+         previousState: String(caps[0].available),
+         newState: '0',
+         source: 'Journey simulator',
        });
     }
   };

@@ -31,9 +31,9 @@ export default function AdminHospitalDetailsPage() {
     if (hospital) {
       setEditForm({
         name: hospital.name,
-        address: hospital.address,
+        address: hospital.address || '',
         networkStatus: hospital.networkStatus,
-        emergencyStatus: hospital.emergencyStatus,
+        emergencyStatus: hospital.emergencyStatus || 'OPERATIONAL',
       });
     }
   }, [hospital]);
@@ -154,9 +154,9 @@ export default function AdminHospitalDetailsPage() {
                   setIsEditing(false);
                   setEditForm({
                     name: hospital.name,
-                    address: hospital.address,
+                    address: hospital.address || '',
                     networkStatus: hospital.networkStatus,
-                    emergencyStatus: hospital.emergencyStatus,
+                    emergencyStatus: hospital.emergencyStatus || 'OPERATIONAL',
                   });
                 }} 
                 className="px-4 py-2 text-xs font-bold uppercase tracking-widest text-[var(--cr-muted)] hover:text-[var(--cr-deep-text)] transition-colors"
@@ -226,7 +226,7 @@ export default function AdminHospitalDetailsPage() {
                     <option value="UNAVAILABLE">UNAVAILABLE</option>
                   </select>
                 ) : (
-                  getStatusBadge(hospital.emergencyStatus)
+                  getStatusBadge(hospital.emergencyStatus || 'UNKNOWN')
                 )}
               </div>
 
@@ -256,7 +256,7 @@ export default function AdminHospitalDetailsPage() {
             </div>
             <div className="p-6">
               <div className="flex flex-wrap gap-2">
-                {hospital.accessibilityFeatures.map(feat => (
+                {(hospital.accessibilityFeatures || []).map(feat => (
                   <span key={feat} className="px-3 py-1.5 bg-gray-100 text-[var(--cr-deep-text)] text-xs font-medium rounded-full border border-[var(--cr-border)]">
                     {feat}
                   </span>
@@ -289,12 +289,12 @@ export default function AdminHospitalDetailsPage() {
                 <tbody className="divide-y divide-[var(--cr-border)]">
                   {capacity.map(c => (
                     <tr key={c.id}>
-                      <td className="px-4 py-3 font-semibold text-[var(--cr-deep-text)] uppercase">{c.resourceName}</td>
+                      <td className="px-4 py-3 font-semibold text-[var(--cr-deep-text)] uppercase">{c.name}</td>
                       <td className="px-4 py-3 text-right">
-                        <span className={`font-bold ${c.currentAvailable === 0 ? 'text-[var(--cr-danger)]' : 'text-[var(--cr-success)]'}`}>
-                          {c.currentAvailable}
+                        <span className={`font-bold ${c.available === 0 ? 'text-[var(--cr-danger)]' : 'text-[var(--cr-success)]'}`}>
+                          {c.available}
                         </span>
-                        <span className="text-[var(--cr-muted)]"> / {c.totalCapacity}</span>
+                        <span className="text-[var(--cr-muted)]"> / {c.total}</span>
                       </td>
                     </tr>
                   ))}

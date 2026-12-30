@@ -108,7 +108,7 @@ export default function ActiveJourneyPage() {
       }
     }
 
-    const allRecs = [...result.alternatives];
+    const allRecs: Recommendation[] = [...result.alternatives];
     if (result.recommendedHospital && !allRecs.find(r => r.hospitalId === result.recommendedHospital?.hospitalId)) {
       allRecs.push(result.recommendedHospital);
     }

@@ -54,13 +54,16 @@ export function rankHospitals(
           expectedArrivalCapacity = {
             resourceName: resMatch.name,
             currentAvailable: forecast.currentAvailable,
-            expectedAvailable: forecast.expectedAvailable
+            expectedAvailable: forecast.expectedAvailable,
+            forecastAvailable: forecast.forecastAvailable,
           };
-          if (forecast.expectedAvailable === 0) {
+          if (forecast.forecastAvailable && forecast.expectedAvailable === 0) {
             baseScore -= 30;
-            reasons.push({ description: `Expected to be full upon arrival (${etaMinutes}m ETA)`, met: false });
+            reasons.push({ description: `Capacity trend projects no ${resMatch.name} availability at arrival (${etaMinutes}m ETA)`, met: false });
+          } else if (!forecast.forecastAvailable) {
+            reasons.push({ description: `Current reported ${resMatch.name} capacity is ${resMatch.available}; no dated history is available to project changes before arrival`, met: true });
           } else {
-            reasons.push({ description: `Expected to have capacity upon arrival`, met: true });
+            reasons.push({ description: `Capacity trend projects availability at arrival`, met: true });
           }
         }
       }

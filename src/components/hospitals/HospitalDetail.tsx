@@ -28,8 +28,8 @@ function HospitalFreshness({ lastUpdate }: { lastUpdate: string }) {
   const diff = Date.now() - new Date(lastUpdate).getTime();
   const minutes = Math.floor(diff / 60000);
   
-  let freshnessStr = minutes < 1 ? 'Updated just now' : `Capacity updated ${minutes}m ago`;
-  let isStale = minutes > 30;
+  const freshnessStr = minutes < 1 ? 'Updated just now' : `Capacity updated ${minutes}m ago`;
+  const isStale = minutes > 30;
 
   return (
     <div className={`p-4 rounded-xl border ${isStale ? 'bg-[var(--cr-warning)]/10 border-[var(--cr-warning)]/20' : 'bg-white border-[var(--cr-border)]'}`}>
@@ -65,7 +65,7 @@ function HospitalCapacity({ capacity }: { capacity: CapacityMetric[] }) {
       
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {capacity.map(c => {
-          const loadIntel = analyzeHospitalLoad('h-detail', c, 0, 0); 
+          const loadIntel = analyzeHospitalLoad(c, 0);
           
           return (
             <HospitalLoadTrend 
@@ -169,9 +169,13 @@ function SendReferralDialog({ isOpen, onClose, hospital, onReferralSent }: SendR
       destinationHospitalId: hospital.id,
       destinationHospitalName: hospital.name,
       careRequirement: {
+        careType: 'OTHER',
+        urgency: 'ROUTINE',
         resources: selectedResources,
         specialists: [],
+        location: hospital.coordinates || null,
         radiusKm: 50,
+        accessibilityNeeds: [],
       },
       status: 'PENDING',
       createdAt: now,
@@ -353,7 +357,7 @@ export default function HospitalDetail({ hospital, capacity, specialists }: Hosp
   };
 
   const handleStartJourney = () => {
-    let reqs: CareRequirement = { resources: [], specialists: [], radiusKm: 50 };
+    let reqs: CareRequirement = { careType: 'UNKNOWN', urgency: 'UNKNOWN', resources: [], specialists: [], location: userLoc, radiusKm: 50, accessibilityNeeds: [] };
     const reqsStr = localStorage.getItem('careRequirements');
     if (reqsStr) {
       try {
@@ -367,12 +371,16 @@ export default function HospitalDetail({ hospital, capacity, specialists }: Hosp
     
     if (!rec) {
       rec = {
+        hospitalId: hospital.id,
         hospital: hospital,
         matchScore: 0,
         distanceKm: userLoc && hospital.coordinates ? calculateDistance(userLoc, hospital.coordinates) : 0,
         etaMinutes: userLoc && hospital.coordinates ? calculateETA(calculateDistance(userLoc, hospital.coordinates)) : 0,
         reasons: [],
-        missingRequirements: []
+        eligibility: { status: 'INELIGIBLE', reasons: [], missingRequirements: [] },
+        confidence: hospital.dataConfidence,
+        explanations: [],
+        missingRequirements: [],
       };
     }
     

@@ -6,6 +6,7 @@ import { HospitalProfile, CapacityMetric, SpecialistMetric } from '../../types/h
 import { CareRequirement } from '../../types/care';
 import { MatchReason } from '../../types/recommendation';
 import { calculateDistance } from './etaService';
+import { normalizeResourceName, normalizeSpecialtyName } from './capabilityNormalization';
 
 export function checkEligibility(
   hospital: HospitalProfile,
@@ -42,8 +43,9 @@ export function checkEligibility(
   // 3. Check Required Resources
   if (requirements.resources && requirements.resources.length > 0) {
     for (const reqResource of requirements.resources) {
-      const match = capacity.find(c => c.name.toLowerCase().includes(reqResource.toLowerCase()));
-      if (!match || (match.available <= 0 && match.status === 'UNAVAILABLE')) {
+      const normalizedRequirement = normalizeResourceName(reqResource);
+      const match = capacity.find(c => normalizeResourceName(c.name) === normalizedRequirement);
+      if (!match || match.available <= 0 || match.status === 'UNAVAILABLE') {
         eligible = false;
         failedResource = true;
         reasons.push({ description: `Required resource unavailable: ${reqResource}`, met: false });
@@ -56,7 +58,8 @@ export function checkEligibility(
   // 4. Check Required Specialists
   if (requirements.specialists && requirements.specialists.length > 0) {
     for (const spec of requirements.specialists) {
-      const match = specialists.find(s => s.specialty.toLowerCase() === spec.toLowerCase());
+      const normalizedRequirement = normalizeSpecialtyName(spec);
+      const match = specialists.find(s => normalizeSpecialtyName(s.specialty) === normalizedRequirement);
       if (!match || match.status === 'UNAVAILABLE') {
         eligible = false;
         failedSpecialty = true;
